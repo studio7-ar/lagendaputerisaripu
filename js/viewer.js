@@ -29,7 +29,17 @@ const sceneLabel = String(sceneNumber).padStart(2, "0");
 // Example: 1: "https://your-host/model-scene-01.glb"
 const SCENE_MODELS = {
   1: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene1-garden.glb",
-  2: "", 3: "", 4: "", 5: "", 6: "", 7: "", 8: "", 9: "", 10: "", 11: "", 12: ""
+  2: "",
+  3: "",
+  4: "",
+  5: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene 5.glb",
+  6: "",
+  7: "",
+  8: "",
+  9: "",
+  10: "",
+  11: "",
+  12: ""
 };
 
 const languageLabels = {
