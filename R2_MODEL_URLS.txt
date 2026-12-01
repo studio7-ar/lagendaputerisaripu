@@ -1,0 +1,7 @@
+Cloudflare R2 public base URL:
+https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev
+
+Scene 1 model URL configured in both viewer.js and ar.js:
+https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene1-garden.glb
+
+Assumption: scene1-garden.glb is uploaded at the root of your R2 bucket. If you uploaded it inside a folder, add that folder name to the URL in both JavaScript files.
