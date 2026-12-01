@@ -32,7 +32,7 @@ const SCENE_MODELS = {
   2: "",
   3: "",
   4: "",
-  5: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene 5.glb",
+  5: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene%205.glb",
   6: "",
   7: "",
   8: "",
