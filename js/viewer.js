@@ -28,18 +28,8 @@ const sceneLabel = String(sceneNumber).padStart(2, "0");
 // Add a model link for each scene here when the Drive assets are ready.
 // Example: 1: "https://your-host/model-scene-01.glb"
 const SCENE_MODELS = {
-  1: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene1-garden.glb",
-  2: "",
-  3: "",
-  4: "",
-  5: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene%205.glb",
-  6: "",
-  7: "",
-  8: "",
-  9: "",
-  10: "",
-  11: "",
-  12: ""
+  1: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene1-garden-updated.glb",
+  2: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/in-castle(scene%202).glb", 3: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/dad-sitting-scene3.glb", 4: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/in-castle(scene4).glb", 5: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/scene%205.glb", 6: "", 7: "", 8: "", 9: "", 10: "", 11: "", 12: ""
 };
 
 const languageLabels = {
