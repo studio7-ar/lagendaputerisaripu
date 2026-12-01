@@ -107,7 +107,7 @@ let animationPlaying = false;
 animationButton.addEventListener("click", () => {
   if (!modelViewer.availableAnimations?.length) return;
   animationPlaying = !animationPlaying;
-  modelViewer.animationName = modelViewer.availableAnimations[0];
+  modelViewer.animationName = modelViewer.availableAnimations[5];
   modelViewer.playbackRate = 1;
   if (animationPlaying) modelViewer.play();
   else modelViewer.pause();
