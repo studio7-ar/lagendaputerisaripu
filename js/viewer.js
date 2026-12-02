@@ -87,7 +87,7 @@ modelViewer.addEventListener("error", () => {
 });
 modelViewer.addEventListener("load", () => {
   modelMessage.classList.add("hidden");
-  const animations = modelViewer.availableAnimations || [];
+  const animations = modelViewer.availableAnimations[0];
   animationButton.hidden = animations.length === 0;
   animationButton.textContent = animations.length ? "▶ Play animation" : "No animation";
   animationButton.disabled = animations.length === 0;
