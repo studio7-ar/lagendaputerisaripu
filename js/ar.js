@@ -5,7 +5,7 @@ import { loadGLTF } from "../libs/loader.js";
 // 1. CONFIGURATION
 // ============================================
 
-const TARGET_FILE = "./assets/targets/scene1.mind";
+const TARGET_FILE = "./assets/targets/sariputarget.mind";
 const MODEL_URL = "https://PUT-YOUR-R2-MODEL-URL-HERE/scene1-garden.glb";
 
 const MODEL_SCALE = 0.5;
