@@ -19,7 +19,7 @@ const SCENE_MODELS = {
   4: R2_BASE + "scene5.glb"
 };
 
-const MODEL_SCALE = 0.5;
+const MODEL_SCALE = 0.3;
 const FADE_DURATION = 0.6;
 
 // ============================================
