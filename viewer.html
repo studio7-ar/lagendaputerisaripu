@@ -43,6 +43,27 @@
     .viewer-tip { font-size:.85rem; padding:13px 15px; background:#f4f7f0; border-radius:14px; color:#596b5f; line-height:1.55; }
     @media(max-width:800px){ .viewer-layout{grid-template-columns:1fr;} .model-stage,model-viewer{min-height:340px;height:340px;} .scene-panel{padding:20px;} }
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;}}
+    .narration-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .narration-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    
+    .narration-buttons .viewer-control {
+      font-size: 0.85rem;
+      padding: 9px 12px;
+    }
+    
+    .narration-status {
+      font-size: 0.82rem;
+      color: #65736a;
+    }
   </style>
 </head>
 <body class="viewer-page">
@@ -85,6 +106,29 @@
           <option value="ms">Bahasa Melayu</option>
           <option value="kd">Kadazandusun</option>
         </select>
+        <div class="narration-section">
+          <label for="narrationLanguage"><strong>Narration language</strong></label>
+        
+          <select class="viewer-language" id="narrationLanguage">
+            <option value="bm">Bahasa Melayu</option>
+            <option value="bi">English</option>
+            <option value="dusun">Bahasa Dusun</option>
+          </select>
+        
+          <div class="narration-buttons">
+            <button class="viewer-control active" id="playNarration" type="button">
+              ▶ Play narration
+            </button>
+        
+            <button class="viewer-control" id="pauseNarration" type="button">
+              Ⅱ Pause
+            </button>
+        
+            <button class="viewer-control" id="stopNarration" type="button">
+              ■ Stop
+            </button>
+          </div>
+        </div>
         <div class="viewer-tip">🖐 Drag to rotate · Scroll or pinch to zoom · Two fingers to pan</div>
         <div class="scene-nav">
           <a id="previousScene" href="#">← Previous</a>
