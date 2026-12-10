@@ -159,6 +159,79 @@ fullscreenButton.addEventListener("click", async () => {
   }
 });
 
+// =========================================
+// NARRATION SYSTEM
+// =========================================
+
+const AUDIO_BASE =
+  "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/audio/";
+
+const narrationLanguage =
+  document.getElementById("narrationLanguage");
+
+const playNarrationButton =
+  document.getElementById("playNarration");
+
+const pauseNarrationButton =
+  document.getElementById("pauseNarration");
+
+const stopNarrationButton =
+  document.getElementById("stopNarration");
+
+const narrationAudio = new Audio();
+
+narrationAudio.preload = "auto";
+
+let selectedNarrationLanguage = narrationLanguage.value;
+
+function playNarration() {
+
+  const audioURL =
+    `${AUDIO_BASE}scene${sceneNumber}-${selectedNarrationLanguage}.mp3`;
+
+  narrationAudio.pause();
+  narrationAudio.currentTime = 0;
+  narrationAudio.src = audioURL;
+  narrationAudio.load();
+
+  narrationAudio.play().catch((error) => {
+    console.error("Narration playback error:", error);
+  });
+
+}
+
+narrationLanguage.addEventListener("change", () => {
+
+  selectedNarrationLanguage = narrationLanguage.value;
+
+  // Restart in the newly selected language if currently playing.
+  if (!narrationAudio.paused) {
+    playNarration();
+  }
+
+});
+
+playNarrationButton.addEventListener("click", () => {
+  playNarration();
+});
+
+pauseNarrationButton.addEventListener("click", () => {
+  narrationAudio.pause();
+});
+
+stopNarrationButton.addEventListener("click", () => {
+  narrationAudio.pause();
+  narrationAudio.currentTime = 0;
+});
+
+narrationAudio.addEventListener("ended", () => {
+  console.log("Narration completed.");
+});
+
+narrationAudio.addEventListener("error", () => {
+  console.error("Unable to load narration:", narrationAudio.src);
+});
+
 
 // Scene navigation preserves the selected language.
 previousScene.href = `viewer.html?scene=${Math.max(1, sceneNumber - 1)}&lang=${languageSelect.value}`;
