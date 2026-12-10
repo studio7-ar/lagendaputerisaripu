@@ -31,6 +31,29 @@ const startButton = document.querySelector("#start-button");
 const stopButton = document.querySelector("#stop-button");
 const statusText = document.querySelector("#status");
 
+// ============================================
+// NARRATION LANGUAGE
+// ============================================
+
+const languageButtons = document.querySelectorAll(
+  ".language-button"
+);
+
+let selectedLanguage = "bm";
+
+const narrationAudio = new Audio();
+narrationAudio.preload = "auto";
+
+const AUDIO_BASE =
+  "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/audio/";
+
+function getNarrationURL(sceneNumber, language) {
+  return (
+    AUDIO_BASE +
+    `scene${sceneNumber}-${language}.mp3`
+  );
+}
+
 // Check that the required HTML elements exist.
 if (!container || !startButton || !stopButton || !statusText) {
   throw new Error("AR HTML elements are missing.");
@@ -66,6 +89,33 @@ let requestedTarget = null;
 
 startButton.addEventListener("click", startAR);
 stopButton.addEventListener("click", stopAR);
+languageButtons.forEach((button) => {
+
+  button.addEventListener("click", () => {
+
+    selectedLanguage = button.dataset.language;
+
+    // Update selected button appearance.
+    languageButtons.forEach((item) => {
+      item.classList.toggle(
+        "active",
+        item.dataset.language === selectedLanguage
+      );
+    });
+
+    console.log("Narration language:", selectedLanguage);
+
+    // Restart narration for the currently displayed page.
+    if (
+      activeTarget !== null &&
+      detectedTargets.has(activeTarget)
+    ) {
+      playNarration(activeTarget);
+    }
+
+  });
+
+});
 
 console.log("AR script loaded successfully!");
 
@@ -323,6 +373,45 @@ function updateFades(delta) {
 }
 
 // ============================================
+// 10.1 NARRATION PLAYBACK
+// ============================================
+
+function playNarration(targetIndex) {
+
+  const sceneNumber = targetIndex + 1;
+
+  const audioURL = getNarrationURL(
+    sceneNumber,
+    selectedLanguage
+  );
+
+  // Stop previous narration.
+  narrationAudio.pause();
+  narrationAudio.currentTime = 0;
+
+  // Load the selected language audio.
+  narrationAudio.src = audioURL;
+  narrationAudio.load();
+
+  narrationAudio.play().catch((error) => {
+
+    console.warn("Narration playback failed:", error);
+
+    statusText.textContent =
+      "Scene detected. Tap the screen if narration does not play.";
+
+  });
+
+}
+
+function stopNarration() {
+
+  narrationAudio.pause();
+  narrationAudio.currentTime = 0;
+
+}
+
+// ============================================
 // 11. SWITCH TO ANOTHER SCENE
 // ============================================
 
@@ -383,6 +472,9 @@ async function switchScene(targetIndex) {
     startFade(newState, 1);
 
     activeTarget = targetIndex;
+
+    // Play narration in the selected language.
+    playNarration(targetIndex);
 
     statusText.textContent =
       "Displaying Scene " + (targetIndex + 1);
@@ -464,6 +556,7 @@ function handleTargetLost(targetIndex) {
 
     }
 
+    stopNarration();
     activeTarget = null;
 
     statusText.textContent =
@@ -659,6 +752,7 @@ async function startAR() {
 // 15. STOP AR
 // ============================================
 
+stopNarration();
 async function stopAR() {
 
   statusText.textContent = "Stopping AR...";
