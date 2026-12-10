@@ -102,16 +102,41 @@ rotateButton.addEventListener("click", () => {
 });
 
 
-// Play or pause the first model animation, if present.
+// =========================================
+// PLAY / PAUSE ALL MODEL ANIMATIONS
+// =========================================
+
 let animationPlaying = false;
+
 animationButton.addEventListener("click", () => {
-  if (!modelViewer.availableAnimations?.length) return;
+
+  const animations = modelViewer.availableAnimations || [];
+
+  // Check whether the model has animations
+  if (animations.length === 0) {
+    return;
+  }
+
   animationPlaying = !animationPlaying;
-  modelViewer.animationName = modelViewer.availableAnimations[0];
-  modelViewer.playbackRate = 1;
-  if (animationPlaying) modelViewer.play();
-  else modelViewer.pause();
-  animationButton.textContent = animationPlaying ? "Ⅱ Pause animation" : "▶ Play animation";
+
+  if (animationPlaying) {
+
+    // Play all animation clips
+    modelViewer.animationName = animations;
+    modelViewer.playbackRate = 1;
+    modelViewer.play();
+
+    animationButton.textContent = "Ⅱ Pause all animations";
+
+  } else {
+
+    // Pause animations
+    modelViewer.pause();
+
+    animationButton.textContent = "▶ Play all animations";
+
+  }
+
 });
 
 
