@@ -20,9 +20,9 @@
       height: 100%;
       overflow: hidden;
       background: transparent;
+      font-family: Arial, sans-serif;
     }
 
-    /* Fullscreen AR camera */
     #ar-container {
       position: fixed;
       inset: 0;
@@ -41,7 +41,42 @@
       object-fit: cover;
     }
 
-    /* Controls stay outside the AR display */
+    /* Language selector */
+    #language-controls {
+      position: fixed;
+      z-index: 1000;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      padding: 7px;
+      border-radius: 30px;
+      background: rgba(20, 30, 45, 0.85);
+      backdrop-filter: blur(8px);
+    }
+
+    .language-button {
+      border: none;
+      border-radius: 22px;
+      padding: 10px 16px;
+      background: transparent;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .language-button.active {
+      background: #f5d58b;
+      color: #18263a;
+    }
+
+    .language-button:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Start and stop controls */
     #start-button,
     #stop-button {
       position: fixed;
@@ -71,25 +106,57 @@
       display: none;
     }
 
+    @media (max-width: 420px) {
+      #language-controls {
+        top: 12px;
+        gap: 3px;
+        padding: 5px;
+      }
+
+      .language-button {
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+    }
   </style>
 </head>
 
 <body>
 
-  <!-- Empty AR display -->
   <div id="ar-container"></div>
 
-  <!-- Required controls -->
+  <!-- Narration language selector -->
+  <div id="language-controls" aria-label="Narration language">
+
+    <button
+      class="language-button active"
+      data-language="bm"
+      type="button">
+      BM
+    </button>
+
+    <button
+      class="language-button"
+      data-language="bi"
+      type="button">
+      BI
+    </button>
+
+    <button
+      class="language-button"
+      data-language="dusun"
+      type="button">
+      Dusun
+    </button>
+
+  </div>
+
   <button id="start-button">Start AR</button>
   <button id="stop-button">Stop AR</button>
 
-  <!-- Required status element for ar.js -->
   <p id="status" aria-live="polite"></p>
 
-  <!-- MindAR -->
   <script src="./libs/mindar/mindar-image-three.prod.js"></script>
-
-  <!-- AR implementation -->
   <script type="module" src="./js/ar.js"></script>
 
 </body>
