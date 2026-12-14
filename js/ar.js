@@ -1,101 +1,125 @@
 
-
 import { loadGLTF } from "../libs/loader.js";
 
-// ============================================
+// ======================================================
 // 1. CONFIGURATION
-// ============================================
+// ======================================================
 
 const TARGET_FILE = "./assets/targets/sariputarget.mind";
 
-const R2_BASE =
+const MODEL_BASE =
   "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/";
 
+const AUDIO_BASE =
+  "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/audio/";
+
 const SCENE_MODELS = {
-  0: R2_BASE + "scene1.glb",
-  1: R2_BASE + "scene2.glb",
-  2: R2_BASE + "scene3.glb",
-  3: R2_BASE + "scene4.glb",
-  4: R2_BASE + "scene5.glb"
+  0: `${MODEL_BASE}scene1.glb`,
+  1: `${MODEL_BASE}scene2.glb`,
+  2: `${MODEL_BASE}scene3.glb`,
+  3: `${MODEL_BASE}scene4.glb`,
+  4: `${MODEL_BASE}scene5.glb`
 };
 
 const MODEL_SCALE = 0.3;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 3;
+const ZOOM_SENSITIVITY = 0.003;
+const ROTATION_SENSITIVITY = 0.008;
+const MIN_TILT = -1.2;
+const MAX_TILT = 1.2;
 const FADE_DURATION = 0.6;
 
-// ============================================
+// If the model is upside down, change this to -Math.PI / 2.
+// If the model is already upright, change it to 0.
+const INITIAL_MODEL_TILT = Math.PI / 2;
+
+// ======================================================
 // 2. HTML ELEMENTS
-// ============================================
+// ======================================================
 
 const container = document.querySelector("#ar-container");
 const startButton = document.querySelector("#start-button");
 const stopButton = document.querySelector("#stop-button");
 const statusText = document.querySelector("#status");
 
-// ============================================
-// NARRATION LANGUAGE
-// ============================================
+const languageButtons =
+  document.querySelectorAll(".language-button");
 
-const languageButtons = document.querySelectorAll(
-  ".language-button"
-);
+if (!container || !startButton || !stopButton || !statusText) {
+  throw new Error(
+    "AR HTML elements are missing. Check the required element IDs."
+  );
+}
 
+// ======================================================
+// 3. VARIABLES
+// ======================================================
+
+let THREE = null;
+let mindarThree = null;
+let renderer = null;
+let scene = null;
+let clock = null;
+
+let isRunning = false;
+let activeTarget = null;
+let requestedTarget = null;
 let selectedLanguage = "bm";
+
+const anchors = [];
+const detectedTargets = new Set();
+const modelCache = new Map();
+const sceneStates = new Map();
 
 const narrationAudio = new Audio();
 narrationAudio.preload = "auto";
 
-const AUDIO_BASE =
-  "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/audio/";
+// Touch and mouse controls
+const activePointers = new Map();
+let previousPinchDistance = null;
+let ignoreNextPointerMove = false;
 
-function getNarrationURL(sceneNumber, language) {
-  return (
-    AUDIO_BASE +
-    `scene${sceneNumber}-${language}.mp3`
+// ======================================================
+// 4. NARRATION
+// ======================================================
+
+function narrationURL(sceneNumber, language) {
+  return `${AUDIO_BASE}scene${sceneNumber}-${language}.mp3`;
+}
+
+function playNarration(targetIndex) {
+  narrationAudio.pause();
+  narrationAudio.currentTime = 0;
+
+  narrationAudio.src = narrationURL(
+    targetIndex + 1,
+    selectedLanguage
   );
+
+  narrationAudio.load();
+
+  narrationAudio.play().catch((error) => {
+    console.warn("Narration playback failed:", error);
+
+    statusText.textContent =
+      "Scene detected. Tap the screen if narration does not start.";
+  });
 }
 
-// Check that the required HTML elements exist.
-if (!container || !startButton || !stopButton || !statusText) {
-  throw new Error("AR HTML elements are missing.");
+function stopNarration() {
+  narrationAudio.pause();
+  narrationAudio.currentTime = 0;
 }
 
-// ============================================
-// 3. VARIABLES
-// ============================================
-
-let mindarThree = null;
-let clock = null;
-let isRunning = false;
-
-let THREE = null;
-let scene = null;
-let renderer = null;
-
-const anchors = [];
-const detectedTargets = new Set();
-
-// Cache downloaded models.
-const modelCache = new Map();
-
-// Store prepared 3D scenes.
-const sceneStates = new Map();
-
-let activeTarget = null;
-let requestedTarget = null;
-
-// ============================================
-// 4. BUTTON EVENTS
-// ============================================
-
-startButton.addEventListener("click", startAR);
-stopButton.addEventListener("click", stopAR);
 languageButtons.forEach((button) => {
-
   button.addEventListener("click", () => {
+    const language = button.dataset.language;
 
-    selectedLanguage = button.dataset.language;
+    if (!language) return;
 
-    // Update selected button appearance.
+    selectedLanguage = language;
+
     languageButtons.forEach((item) => {
       item.classList.toggle(
         "active",
@@ -103,75 +127,41 @@ languageButtons.forEach((button) => {
       );
     });
 
-    console.log("Narration language:", selectedLanguage);
-
-    // Restart narration for the currently displayed page.
     if (
       activeTarget !== null &&
       detectedTargets.has(activeTarget)
     ) {
       playNarration(activeTarget);
     }
-
   });
-
 });
 
-console.log("AR script loaded successfully!");
-
-// ============================================
-// 5. MODEL MATERIAL HELPERS
-// ============================================
+// ======================================================
+// 5. MATERIAL HELPERS
+// ======================================================
 
 function prepareModelMaterials(model) {
-
   model.traverse((object) => {
-
     if (!object.isMesh || !object.material) return;
 
-    // Clone materials so fading one scene does not
-    // affect another scene.
-    if (Array.isArray(object.material)) {
-
-      object.material = object.material.map(
-        material => material.clone()
-      );
-
-    } else {
-
-      object.material = object.material.clone();
-
-    }
+    object.material = Array.isArray(object.material)
+      ? object.material.map((material) => material.clone())
+      : object.material.clone();
 
     const materials = Array.isArray(object.material)
       ? object.material
       : [object.material];
 
     materials.forEach((material) => {
-
-      material.userData.originalOpacity =
-        material.opacity;
-
-      material.userData.originalTransparent =
-        material.transparent;
-
-      material.userData.originalDepthWrite =
-        material.depthWrite;
-
+      material.userData.originalOpacity = material.opacity;
+      material.userData.originalTransparent = material.transparent;
+      material.userData.originalDepthWrite = material.depthWrite;
     });
-
   });
-
 }
 
-// ============================================
-// 6. CHANGE MODEL OPACITY
-// ============================================
-
 function setModelOpacity(model, opacity) {
-
   model.traverse((object) => {
-
     if (!object.isMesh || !object.material) return;
 
     const materials = Array.isArray(object.material)
@@ -179,126 +169,144 @@ function setModelOpacity(model, opacity) {
       : [object.material];
 
     materials.forEach((material) => {
-
-      const originalOpacity =
-        material.userData.originalOpacity ?? 1;
-
-      material.opacity = originalOpacity * opacity;
+      material.opacity =
+        (material.userData.originalOpacity ?? 1) * opacity;
 
       if (opacity < 1) {
         material.transparent = true;
         material.depthWrite = false;
       } else {
-
         material.transparent =
           material.userData.originalTransparent ?? false;
 
         material.depthWrite =
           material.userData.originalDepthWrite ?? true;
-
       }
 
       material.needsUpdate = true;
-
     });
-
   });
-
 }
 
-// ============================================
-// 7. DOWNLOAD MODEL
-// ============================================
+// ======================================================
+// 6. MODEL LOADING
+// ======================================================
 
 function getModel(targetIndex) {
-
   if (!SCENE_MODELS[targetIndex]) {
     return Promise.reject(
-      new Error("No model assigned to target " + targetIndex)
+      new Error(`No model assigned to target ${targetIndex}.`)
     );
   }
 
   if (!modelCache.has(targetIndex)) {
-
-    const modelPromise = loadGLTF(
+    const promise = loadGLTF(
       SCENE_MODELS[targetIndex]
-    );
+    ).catch((error) => {
+      modelCache.delete(targetIndex);
+      throw error;
+    });
 
-    modelCache.set(targetIndex, modelPromise);
-
+    modelCache.set(targetIndex, promise);
   }
 
   return modelCache.get(targetIndex);
-
 }
 
-// ============================================
+// ======================================================
+// 7. RESET CONTROLS
+// ======================================================
+
+function clearPointerState() {
+  activePointers.clear();
+  previousPinchDistance = null;
+  ignoreNextPointerMove = false;
+}
+
+function resetModelControls(state) {
+  state.controlGroup.rotation.set(0, 0, 0);
+  state.zoom = 1;
+
+  state.controlGroup.scale.setScalar(MODEL_SCALE);
+
+  clearPointerState();
+}
+
+// ======================================================
 // 8. PREPARE SCENE
-// ============================================
+// ======================================================
 
 async function prepareScene(targetIndex) {
-
-  // Reuse an existing prepared scene.
   if (sceneStates.has(targetIndex)) {
     return sceneStates.get(targetIndex);
   }
 
   statusText.textContent =
-    "Loading Scene " + (targetIndex + 1) + "...";
+    `Loading Scene ${targetIndex + 1}...`;
 
   const gltf = await getModel(targetIndex);
-
   const model = gltf.scene;
 
-  model.scale.set(
-    MODEL_SCALE,
-    MODEL_SCALE,
-    MODEL_SCALE
-  );
-
   model.position.set(0, 0, 0);
+  model.scale.set(1, 1, 1);
 
   prepareModelMaterials(model);
 
-  // Keep the model in a separate root.
-  // This allows it to fade out even after
-  // MindAR loses the original marker.
+  // This root follows the marker.
+  // Do not rotate or scale this group.
+
   const modelRoot = new THREE.Group();
-
   modelRoot.matrixAutoUpdate = false;
-  modelRoot.add(model);
 
-  // Prepare animation.
+  // Initial model orientation
+
+  const orientationGroup = new THREE.Group();
+
+  orientationGroup.rotation.x =
+    INITIAL_MODEL_TILT;
+
+  modelRoot.add(orientationGroup);
+
+  // User rotation, tilt and zoom
+
+  const controlGroup = new THREE.Group();
+
+  controlGroup.scale.setScalar(MODEL_SCALE);
+
+  orientationGroup.add(controlGroup);
+  controlGroup.add(model);
+
+  // Animation
+
   let mixer = null;
 
   if (gltf.animations && gltf.animations.length > 0) {
-
     mixer = new THREE.AnimationMixer(model);
 
     gltf.animations.forEach((clip) => {
-
       mixer.clipAction(clip).play();
-
     });
 
     console.log(
-      "Scene " + (targetIndex + 1) +
-      " animations:",
-      gltf.animations.length
+      `Scene ${targetIndex + 1}: ${gltf.animations.length} animations loaded.`
     );
-
   }
 
   const state = {
     targetIndex,
     model,
     modelRoot,
+    controlGroup,
     mixer,
     anchor: anchors[targetIndex],
+
+    zoom: 1,
+
     opacity: 1,
     fadeFrom: 1,
     fadeTo: 1,
     fadeElapsed: 0,
+
     fading: false,
     attached: false,
     followTarget: false
@@ -307,30 +315,21 @@ async function prepareScene(targetIndex) {
   sceneStates.set(targetIndex, state);
 
   return state;
-
 }
 
-// ============================================
-// 9. START A FADE TRANSITION
-// ============================================
+// ======================================================
+// 9. FADE TRANSITIONS
+// ======================================================
 
 function startFade(state, destinationOpacity) {
-
   state.fadeFrom = state.opacity;
   state.fadeTo = destinationOpacity;
   state.fadeElapsed = 0;
   state.fading = true;
-
 }
 
-// ============================================
-// 10. UPDATE FADE TRANSITIONS
-// ============================================
-
 function updateFades(delta) {
-
   sceneStates.forEach((state) => {
-
     if (!state.fading) return;
 
     state.fadeElapsed += delta;
@@ -340,255 +339,371 @@ function updateFades(delta) {
       1
     );
 
-    // Smooth ease-in/ease-out transition.
-    const easedProgress =
+    const eased =
       progress * progress * (3 - 2 * progress);
 
     state.opacity =
       state.fadeFrom +
-      (state.fadeTo - state.fadeFrom) * easedProgress;
+      (state.fadeTo - state.fadeFrom) * eased;
 
     setModelOpacity(state.model, state.opacity);
 
     if (progress >= 1) {
-
       state.fading = false;
       state.opacity = state.fadeTo;
 
       if (state.fadeTo === 0) {
-
         scene.remove(state.modelRoot);
         state.attached = false;
-
       } else {
-
         setModelOpacity(state.model, 1);
-
       }
-
     }
-
   });
-
 }
 
-// ============================================
-// 10.1 NARRATION PLAYBACK
-// ============================================
-
-function playNarration(targetIndex) {
-
-  const sceneNumber = targetIndex + 1;
-
-  const audioURL = getNarrationURL(
-    sceneNumber,
-    selectedLanguage
-  );
-
-  // Stop previous narration.
-  narrationAudio.pause();
-  narrationAudio.currentTime = 0;
-
-  // Load the selected language audio.
-  narrationAudio.src = audioURL;
-  narrationAudio.load();
-
-  narrationAudio.play().catch((error) => {
-
-    console.warn("Narration playback failed:", error);
-
-    statusText.textContent =
-      "Scene detected. Tap the screen if narration does not play.";
-
-  });
-
-}
-
-function stopNarration() {
-
-  narrationAudio.pause();
-  narrationAudio.currentTime = 0;
-
-}
-
-// ============================================
-// 11. SWITCH TO ANOTHER SCENE
-// ============================================
+// ======================================================
+// 10. SWITCH SCENES
+// ======================================================
 
 async function switchScene(targetIndex) {
-
-  if (requestedTarget === targetIndex &&
-      activeTarget === targetIndex) {
-    return;
-  }
+  if (activeTarget === targetIndex) return;
+  if (requestedTarget === targetIndex) return;
 
   requestedTarget = targetIndex;
 
   try {
+    const nextState = await prepareScene(targetIndex);
 
-    const newState = await prepareScene(targetIndex);
+    // Check whether the marker is still visible.
 
-    // Another page may have been detected
-    // while this model was downloading.
     if (
+      !isRunning ||
       requestedTarget !== targetIndex ||
       !detectedTargets.has(targetIndex)
     ) {
       return;
     }
 
-    // Fade out the previous scene.
-    if (activeTarget !== null) {
+    // Fade out previous scene.
 
-      const oldState = sceneStates.get(activeTarget);
+    if (
+      activeTarget !== null &&
+      activeTarget !== targetIndex
+    ) {
+      const previousState =
+        sceneStates.get(activeTarget);
 
-      if (oldState && oldState !== newState) {
-
-        oldState.followTarget = false;
-
-        startFade(oldState, 0);
-
+      if (previousState) {
+        previousState.followTarget = false;
+        startFade(previousState, 0);
       }
-
     }
 
-    // Attach the new model.
-    if (!newState.attached) {
+    // Attach new model.
 
-      scene.add(newState.modelRoot);
-
-      newState.attached = true;
-
+    if (!nextState.attached) {
+      scene.add(nextState.modelRoot);
+      nextState.attached = true;
     }
 
-    // Follow the new target's position.
-    newState.followTarget = true;
+    // Reset rotation and zoom.
 
-    // Start the new scene transparent.
-    newState.opacity = 0;
+    resetModelControls(nextState);
 
-    setModelOpacity(newState.model, 0);
+    nextState.followTarget = true;
+    nextState.opacity = 0;
 
-    startFade(newState, 1);
+    setModelOpacity(nextState.model, 0);
+    startFade(nextState, 1);
 
     activeTarget = targetIndex;
+    requestedTarget = null;
 
-    // Play narration in the selected language.
     playNarration(targetIndex);
 
     statusText.textContent =
-      "Displaying Scene " + (targetIndex + 1);
+      `Displaying Scene ${targetIndex + 1}`;
 
     console.log(
-      "Switched to Scene " + (targetIndex + 1)
+      `Switched to Scene ${targetIndex + 1}.`
     );
 
   } catch (error) {
+    console.error("Scene loading error:", error);
 
-    console.error(
-      "Scene loading error:",
-      error
-    );
-
-    statusText.textContent =
-      "Unable to load Scene " + (targetIndex + 1);
-
-  }
-
-}
-
-// ============================================
-// 12. HANDLE TARGET DETECTION
-// ============================================
-
-function handleTargetFound(targetIndex) {
-
-  console.log(
-    "Story page detected:",
-    targetIndex + 1
-  );
-
-  // Re-inserting makes this the most recently detected page.
-  detectedTargets.delete(targetIndex);
-  detectedTargets.add(targetIndex);
-
-  switchScene(targetIndex);
-
-}
-
-// ============================================
-// 13. HANDLE TARGET LOST
-// ============================================
-
-function handleTargetLost(targetIndex) {
-
-  console.log(
-    "Story page lost:",
-    targetIndex + 1
-  );
-
-  detectedTargets.delete(targetIndex);
-
-  // Only change scenes if the lost page
-  // is currently being displayed.
-  if (activeTarget !== targetIndex) return;
-
-  const remainingTargets = Array.from(detectedTargets);
-
-  if (remainingTargets.length > 0) {
-
-    const latestTarget =
-      remainingTargets[remainingTargets.length - 1];
-
-    switchScene(latestTarget);
-
-  } else {
-
-    requestedTarget = null;
-
-    const oldState = sceneStates.get(targetIndex);
-
-    if (oldState) {
-
-      oldState.followTarget = false;
-
-      startFade(oldState, 0);
-
+    if (requestedTarget === targetIndex) {
+      requestedTarget = null;
     }
 
-    stopNarration();
-    activeTarget = null;
-
     statusText.textContent =
-      "Point your camera at a story page.";
-
+      `Unable to load Scene ${targetIndex + 1}. Check the model URL and connection.`;
   }
-
 }
 
-// ============================================
-// 14. START AR
-// ============================================
+// ======================================================
+// 11. TARGET DETECTION
+// ======================================================
+
+function handleTargetFound(targetIndex) {
+  if (!isRunning) return;
+
+  // Only one story page at a time.
+
+  if (
+    activeTarget !== null &&
+    activeTarget !== targetIndex
+  ) {
+    return;
+  }
+
+  if (
+    requestedTarget !== null &&
+    requestedTarget !== targetIndex
+  ) {
+    return;
+  }
+
+  if (
+    activeTarget === targetIndex ||
+    requestedTarget === targetIndex
+  ) {
+    detectedTargets.add(targetIndex);
+    return;
+  }
+
+  detectedTargets.add(targetIndex);
+
+  console.log(
+    `Story page detected: ${targetIndex + 1}`
+  );
+
+  switchScene(targetIndex);
+}
+
+function handleTargetLost(targetIndex) {
+  detectedTargets.delete(targetIndex);
+
+  console.log(
+    `Story page lost: ${targetIndex + 1}`
+  );
+
+  if (
+    activeTarget !== targetIndex &&
+    requestedTarget !== targetIndex
+  ) {
+    return;
+  }
+
+  if (requestedTarget === targetIndex) {
+    requestedTarget = null;
+  }
+
+  const previousState =
+    sceneStates.get(targetIndex);
+
+  if (previousState) {
+    previousState.followTarget = false;
+    startFade(previousState, 0);
+  }
+
+  if (activeTarget === targetIndex) {
+    activeTarget = null;
+  }
+
+  stopNarration();
+  clearPointerState();
+
+  statusText.textContent =
+    "Point your camera at a story page.";
+}
+
+// ======================================================
+// 12. TOUCH AND MOUSE CONTROLS
+// ======================================================
+
+function pointerDistance(a, b) {
+  return Math.hypot(
+    a.x - b.x,
+    a.y - b.y
+  );
+}
+
+function getActiveState() {
+  if (activeTarget === null) return null;
+
+  return sceneStates.get(activeTarget) ?? null;
+}
+
+// Finger / mouse pressed
+
+function onPointerDown(event) {
+  if (!isRunning || activeTarget === null) return;
+
+  event.preventDefault();
+
+  try {
+    container.setPointerCapture(event.pointerId);
+  } catch (_) {
+    // Continue without pointer capture.
+  }
+
+  activePointers.set(event.pointerId, {
+    x: event.clientX,
+    y: event.clientY
+  });
+
+  if (activePointers.size === 2) {
+    const [a, b] =
+      Array.from(activePointers.values());
+
+    previousPinchDistance =
+      pointerDistance(a, b);
+  }
+}
+
+// Finger / mouse movement
+
+function onPointerMove(event) {
+  if (!activePointers.has(event.pointerId)) return;
+
+  event.preventDefault();
+
+  const previous =
+    activePointers.get(event.pointerId);
+
+  const current = {
+    x: event.clientX,
+    y: event.clientY
+  };
+
+  const state = getActiveState();
+
+  if (!state) return;
+
+  // One finger: rotate and tilt.
+
+  if (activePointers.size === 1) {
+    if (ignoreNextPointerMove) {
+      activePointers.set(event.pointerId, current);
+      ignoreNextPointerMove = false;
+      return;
+    }
+
+    const deltaX = current.x - previous.x;
+    const deltaY = current.y - previous.y;
+
+    state.controlGroup.rotation.y -=
+      deltaX * ROTATION_SENSITIVITY;
+
+    state.controlGroup.rotation.x =
+      THREE.MathUtils.clamp(
+        state.controlGroup.rotation.x +
+          deltaY * ROTATION_SENSITIVITY,
+        MIN_TILT,
+        MAX_TILT
+      );
+  }
+
+  // Two fingers: pinch to zoom.
+
+  else if (activePointers.size === 2) {
+    activePointers.set(event.pointerId, current);
+
+    const [a, b] =
+      Array.from(activePointers.values());
+
+    const distance = pointerDistance(a, b);
+
+    if (
+      previousPinchDistance !== null &&
+      previousPinchDistance > 0
+    ) {
+      const change =
+        distance - previousPinchDistance;
+
+      state.zoom = THREE.MathUtils.clamp(
+        state.zoom + change * ZOOM_SENSITIVITY,
+        MIN_ZOOM,
+        MAX_ZOOM
+      );
+
+      state.controlGroup.scale.setScalar(
+        MODEL_SCALE * state.zoom
+      );
+    }
+
+    previousPinchDistance = distance;
+    return;
+  }
+
+  activePointers.set(event.pointerId, current);
+}
+
+// Finger / mouse released
+
+function onPointerEnd(event) {
+  activePointers.delete(event.pointerId);
+
+  previousPinchDistance = null;
+
+  // Prevent a sudden jump when returning from
+  // two-finger zoom to one-finger rotation.
+
+  if (activePointers.size === 1) {
+    ignoreNextPointerMove = true;
+  }
+}
+
+container.addEventListener(
+  "pointerdown",
+  onPointerDown,
+  { passive: false }
+);
+
+container.addEventListener(
+  "pointermove",
+  onPointerMove,
+  { passive: false }
+);
+
+container.addEventListener(
+  "pointerup",
+  onPointerEnd
+);
+
+container.addEventListener(
+  "pointercancel",
+  onPointerEnd
+);
+
+container.addEventListener(
+  "lostpointercapture",
+  onPointerEnd
+);
+
+// ======================================================
+// 13. START AR
+// ======================================================
 
 async function startAR() {
-
   if (isRunning || mindarThree) return;
 
   startButton.disabled = true;
   stopButton.style.display = "none";
 
-  statusText.textContent = "Preparing AR experience...";
+  statusText.textContent =
+    "Preparing AR experience...";
 
   try {
-
-    // Check MindAR.
     if (!window.MINDAR || !window.MINDAR.IMAGE) {
-      throw new Error("MindAR library is missing.");
+      throw new Error(
+        "MindAR library is missing. Check the MindAR script in ar.html."
+      );
     }
 
     THREE = window.MINDAR.IMAGE.THREE;
 
-    // Reset previous session data.
     anchors.length = 0;
     detectedTargets.clear();
     sceneStates.clear();
@@ -597,36 +712,37 @@ async function startAR() {
     activeTarget = null;
     requestedTarget = null;
 
-    // Create MindAR.
-    mindarThree = new window.MINDAR.IMAGE.MindARThree({
-      container: container,
-      imageTargetSrc: TARGET_FILE,
-      maxTrack: 5
-    });
+    clearPointerState();
+
+    mindarThree =
+      new window.MINDAR.IMAGE.MindARThree({
+        container: container,
+        imageTargetSrc: TARGET_FILE,
+        maxTrack: 1
+      });
 
     renderer = mindarThree.renderer;
     scene = mindarThree.scene;
 
-    // Lighting.
-    const ambientLight = new THREE.AmbientLight(
-      0xffffff,
-      2
-    );
+    // Lighting
+
+    const ambientLight =
+      new THREE.AmbientLight(0xffffff, 2);
 
     scene.add(ambientLight);
 
-    const directionalLight = new THREE.DirectionalLight(
-      0xffffff,
-      2
-    );
+    const directionalLight =
+      new THREE.DirectionalLight(0xffffff, 2);
 
     directionalLight.position.set(1, 2, 3);
+
     scene.add(directionalLight);
 
-    // Create five anchors.
-    for (let i = 0; i < 5; i++) {
+    // Five story-page anchors
 
-      const anchor = mindarThree.addAnchor(i);
+    for (let i = 0; i < 5; i++) {
+      const anchor =
+        mindarThree.addAnchor(i);
 
       anchor.onTargetFound = () => {
         handleTargetFound(i);
@@ -637,12 +753,12 @@ async function startAR() {
       };
 
       anchors.push(anchor);
-
     }
 
     clock = new THREE.Clock();
 
-    statusText.textContent = "Opening camera...";
+    statusText.textContent =
+      "Opening camera...";
 
     await mindarThree.start();
 
@@ -652,86 +768,76 @@ async function startAR() {
     stopButton.style.display = "inline-block";
 
     statusText.textContent =
-      "Camera ready. Point at any story page.";
+      "Camera ready. Point at a story page.";
 
-    // Render loop.
+    // Render loop
+
     renderer.setAnimationLoop(() => {
-
       const delta = Math.min(
         clock.getDelta(),
         0.05
       );
 
-      // Update target-following model positions.
       scene.updateMatrixWorld(true);
 
       sceneStates.forEach((state) => {
+        // Keep model attached to its marker.
 
         if (
           state.followTarget &&
           detectedTargets.has(state.targetIndex)
         ) {
-
-          state.anchor.group.updateWorldMatrix(true, false);
+          state.anchor.group.updateWorldMatrix(
+            true,
+            false
+          );
 
           state.modelRoot.matrix.copy(
             state.anchor.group.matrixWorld
           );
 
           state.modelRoot.matrixWorldNeedsUpdate = true;
-
         }
 
-        // Keep animations running for visible/fading models.
+        // Keep animations running.
+
         if (
           state.mixer &&
           (state.attached || state.fading)
         ) {
-
           state.mixer.update(delta);
-
         }
-
       });
 
       updateFades(delta);
 
-      renderer.render(scene, mindarThree.camera);
-
+      renderer.render(
+        scene,
+        mindarThree.camera
+      );
     });
 
   } catch (error) {
-
     console.error("AR ERROR:", error);
 
     statusText.textContent =
-      "Error: " + error.message;
-
-    startButton.disabled = false;
-    startButton.style.display = "inline-block";
-    stopButton.style.display = "none";
+      `Error: ${error.message}`;
 
     if (mindarThree) {
-
       try {
-
         mindarThree.renderer.setAnimationLoop(null);
         await mindarThree.stop();
-
-      } catch (stopError) {
-
+      } catch (cleanupError) {
         console.error(
           "AR cleanup error:",
-          stopError
+          cleanupError
         );
-
       }
-
-      mindarThree = null;
-
     }
 
+    mindarThree = null;
     isRunning = false;
+
     renderer = null;
     scene = null;
     clock = null;
@@ -744,36 +850,34 @@ async function startAR() {
     activeTarget = null;
     requestedTarget = null;
 
-  }
+    clearPointerState();
 
+    startButton.disabled = false;
+    startButton.style.display = "inline-block";
+    stopButton.style.display = "none";
+  }
 }
 
-// ============================================
-// 15. STOP AR
-// ============================================
+// ======================================================
+// 14. STOP AR
+// ======================================================
 
-stopNarration();
 async function stopAR() {
-
   statusText.textContent = "Stopping AR...";
 
+  stopNarration();
+  clearPointerState();
+
   if (mindarThree) {
-
     try {
-
       mindarThree.renderer.setAnimationLoop(null);
       await mindarThree.stop();
-
     } catch (error) {
-
       console.error("AR stop error:", error);
-
     }
-
-    mindarThree = null;
-
   }
 
+  mindarThree = null;
   isRunning = false;
 
   anchors.length = 0;
@@ -796,5 +900,13 @@ async function stopAR() {
     "AR stopped. You can start again.";
 
   console.log("AR stopped.");
-
 }
+
+// ======================================================
+// 15. BUTTON EVENTS
+// ======================================================
+
+startButton.addEventListener("click", startAR);
+stopButton.addEventListener("click", stopAR);
+
+console.log("Puteri Saripu AR script loaded successfully.");
