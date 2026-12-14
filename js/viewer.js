@@ -473,7 +473,7 @@ let selectedNarrationLanguage =
 const NARRATION_VOLUME = {
   bm: 0.8,
   bi: 0.8,
-  dusun: 1.0
+  dusun: 2.0
 };
 
 function playNarration() {
