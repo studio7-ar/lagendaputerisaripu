@@ -469,29 +469,26 @@ let selectedNarrationLanguage =
   narrationLanguage.value;
 
 
+
 function playNarration() {
 
+  const audioSceneNumber = String(sceneNumber).padStart(2, "0");
+
   const audioURL =
-    `${AUDIO_BASE}scene${sceneNumber}-${selectedNarrationLanguage}.mp3`;
+    `${AUDIO_BASE}scene${audioSceneNumber}-${selectedNarrationLanguage}.mp3`;
 
   narrationAudio.pause();
-
   narrationAudio.currentTime = 0;
 
   narrationAudio.src = audioURL;
-
   narrationAudio.load();
 
   narrationAudio.play().catch(error => {
-
-    console.error(
-      "Narration playback error:",
-      error
-    );
-
+    console.error("Narration playback error:", error);
   });
 
 }
+
 
 
 // Change narration language
