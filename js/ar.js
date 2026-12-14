@@ -101,6 +101,10 @@ function playNarration(targetIndex) {
     selectedLanguage
   );
 
+   // Adjust narration volume
+  narrationAudio.volume =
+    selectedLanguage === "dusun" ? 1.0 : 0.8;
+
   narrationAudio.load();
 
   narrationAudio.play().catch((error) => {
