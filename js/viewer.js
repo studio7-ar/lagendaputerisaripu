@@ -454,9 +454,10 @@ fullscreenButton.addEventListener("click", async () => {
 });
 
 
-// =========================================
-// NARRATION SYSTEM
-// =========================================
+
+ // =========================================
+ // NARRATION SYSTEM
+ // =========================================
 
 const AUDIO_BASE =
   "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/audio/";
@@ -468,19 +469,29 @@ narrationAudio.preload = "auto";
 let selectedNarrationLanguage =
   narrationLanguage.value;
 
-
+// Volume settings
+const NARRATION_VOLUME = {
+  bm: 0.8,
+  bi: 0.8,
+  dusun: 1.0
+};
 
 function playNarration() {
 
-  const audioSceneNumber = String(sceneNumber).padStart(2, "0");
+  const audioSceneNumber =
+    String(sceneNumber).padStart(2, "0");
 
   const audioURL =
-    `${AUDIO_BASE}scene${audioSceneNumber}-${selectedNarrationLanguage}.mp3`;
+    `${AUDIO_BASE}scene${audioSceneNumber} - ${selectedNarrationLanguage}.mp3`;
 
   narrationAudio.pause();
   narrationAudio.currentTime = 0;
 
   narrationAudio.src = audioURL;
+
+  narrationAudio.volume =
+    NARRATION_VOLUME[selectedNarrationLanguage] ?? 0.8;
+
   narrationAudio.load();
 
   narrationAudio.play().catch(error => {
@@ -488,8 +499,6 @@ function playNarration() {
   });
 
 }
-
-
 
 // Change narration language
 narrationLanguage.addEventListener("change", () => {
@@ -503,40 +512,28 @@ narrationLanguage.addEventListener("change", () => {
 
 });
 
-
 // Play narration
 playNarrationButton.addEventListener("click", () => {
-
   playNarration();
-
 });
-
 
 // Pause narration
 pauseNarrationButton.addEventListener("click", () => {
-
   narrationAudio.pause();
-
 });
-
 
 // Stop narration
 stopNarrationButton.addEventListener("click", () => {
 
   narrationAudio.pause();
-
   narrationAudio.currentTime = 0;
 
 });
 
-
 // Narration completed
 narrationAudio.addEventListener("ended", () => {
-
   console.log("Narration completed.");
-
 });
-
 
 // Narration error
 narrationAudio.addEventListener("error", () => {
