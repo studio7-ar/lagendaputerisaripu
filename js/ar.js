@@ -84,9 +84,13 @@ let ignoreNextPointerMove = false;
 // 4. NARRATION
 // ======================================================
 
+
 function narrationURL(sceneNumber, language) {
-  return `${AUDIO_BASE}scene${sceneNumber}-${language}.mp3`;
+  const formattedScene = String(sceneNumber).padStart(2, "0");
+
+  return `${AUDIO_BASE}scene${formattedScene} - ${language}.mp3`;
 }
+
 
 function playNarration(targetIndex) {
   narrationAudio.pause();
