@@ -758,23 +758,22 @@ async function startAR() {
 
     scene.add(directionalLight);
 
-    // Five story-page anchors
-
-    for (let i = 0; i < 5; i++) {
-      const anchor =
-        mindarThree.addAnchor(i);
-
+    // Twelve story-page anchors
+    
+    for (let i = 0; i < TARGET_COUNT; i++) {
+      const anchor = mindarThree.addAnchor(i);
+    
       anchor.onTargetFound = () => {
         handleTargetFound(i);
       };
-
+    
       anchor.onTargetLost = () => {
         handleTargetLost(i);
       };
-
+    
       anchors.push(anchor);
     }
-
+    
     clock = new THREE.Clock();
 
     statusText.textContent =
