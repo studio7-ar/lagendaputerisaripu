@@ -181,211 +181,99 @@ if (modelUrl) {
 
 
 // =========================================
-// MODEL LOADING
+// MODEL ANIMATION SYSTEM
+// Using model-viewer's native animation support
 // =========================================
 
-let animationMixer = null;
-let animationActions = [];
 let animationPlaying = false;
-let animationFrameId = null;
-let lastAnimationTime = 0;
 
+// Hide the button until the model is loaded.
+animationButton.hidden = true;
+animationButton.disabled = true;
 
-function stopAllAnimations() {
-
-  animationActions.forEach(action => {
-    action.stop();
-  });
-
-  animationActions = [];
-
-  if (animationMixer) {
-    animationMixer.stopAllAction();
-    animationMixer = null;
-  }
-
-  animationPlaying = false;
-
-  if (animationFrameId !== null) {
-    cancelAnimationFrame(animationFrameId);
-    animationFrameId = null;
-  }
-
-  animationButton.textContent = "▶ Play all animations";
-}
-
-
-function animateAllClips() {
-
-  if (!animationPlaying || !animationMixer) {
-    return;
-  }
-
-  const now = performance.now();
-
-  if (lastAnimationTime !== 0) {
-
-    const delta =
-      Math.min((now - lastAnimationTime) / 1000, 0.1);
-
-    animationMixer.update(delta);
-
-  }
-
-  lastAnimationTime = now;
-
-  animationFrameId =
-    requestAnimationFrame(animateAllClips);
-
-}
-
-
-async function setupAllAnimations() {
-
-  stopAllAnimations();
-
+function setupAnimations() {
   const animations = modelViewer.availableAnimations || [];
 
-  animationButton.hidden = animations.length === 0;
-  animationButton.disabled = animations.length === 0;
+  console.log("Available GLB animations:", animations);
 
   if (animations.length === 0) {
-    animationButton.textContent = "No animation";
+    animationButton.hidden = false;
+    animationButton.disabled = true;
+    animationButton.textContent = "No animation available";
+
+    console.warn(
+      `Scene ${sceneNumber} has no embedded animations.`
+    );
+
     return;
   }
 
-  try {
+  animationButton.hidden = false;
+  animationButton.disabled = false;
+  animationPlaying = false;
 
-    // Wait until model-viewer has loaded the Three.js model.
-    await modelViewer.updateComplete;
+  // Select the first animation initially.
+  modelViewer.animationName = animations[0];
 
-    const model = modelViewer.model;
+  // Automatically start all animations.
+  modelViewer.play();
 
-    if (!model) {
-      throw new Error("The 3D model is not available.");
-    }
+  animationPlaying = true;
 
-    // Access the underlying Three.js scene and animation clips.
-    const THREE = await import(
-      "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
-    );
+  animationButton.textContent = "Ⅱ Pause animation";
 
-    animationMixer =
-      new THREE.AnimationMixer(model);
-
-    animationActions = animations.map(animationName => {
-
-      const clip = modelViewer.availableAnimations.includes(animationName)
-        ? modelViewer.model.animations?.find(
-            item => item.name === animationName
-          )
-        : null;
-
-      if (!clip) {
-        return null;
-      }
-
-      const action = animationMixer.clipAction(clip);
-
-      action.reset();
-      action.setLoop(THREE.LoopRepeat);
-      action.play();
-
-      return action;
-
-    }).filter(Boolean);
-
-    animationButton.disabled = animationActions.length === 0;
-
-    animationButton.textContent =
-      animationActions.length
-        ? "▶ Play all animations"
-        : "No animation";
-
-  } catch (error) {
-
-    console.error("Animation setup failed:", error);
-
-    animationButton.disabled = true;
-    animationButton.textContent = "Animation unavailable";
-
-  }
-
+  console.log(
+    `Scene ${sceneNumber}: animation started.`,
+    animations
+  );
 }
 
+// Model successfully loaded.
+modelViewer.addEventListener("load", () => {
+  console.log("Model loaded:", modelViewer.src);
 
-// =========================================
-// MODEL EVENTS
-// =========================================
+  modelMessage.classList.add("hidden");
 
-modelViewer.addEventListener("error", () => {
+  setupAnimations();
+});
 
-  stopAllAnimations();
+// Model failed to load.
+modelViewer.addEventListener("error", (event) => {
+  console.error("Model loading error:", event);
 
   modelMessage.classList.remove("hidden");
 
   messageTitle.textContent = "Unable to load this model";
 
   messageText.textContent =
-    "Check the model URL and sharing permissions, then try again.";
+    "Check the GLB URL and try again.";
 
+  animationButton.hidden = false;
+  animationButton.disabled = true;
+  animationButton.textContent = "Animation unavailable";
 });
 
-
-modelViewer.addEventListener("load", async () => {
-
-  modelMessage.classList.add("hidden");
-
-  await setupAllAnimations();
-
-});
-
-
-// =========================================
-// PLAY / PAUSE ALL ANIMATIONS
-// =========================================
-
+// Play / pause animation.
 animationButton.addEventListener("click", () => {
-
-  if (!animationMixer || animationActions.length === 0) {
+  if (!modelViewer.availableAnimations.length) {
     return;
   }
 
-  animationPlaying = !animationPlaying;
-
   if (animationPlaying) {
+    modelViewer.pause();
 
-    animationActions.forEach(action => {
-      action.paused = false;
-    });
+    animationPlaying = false;
 
-    animationMixer.timeScale = 1;
-
-    lastAnimationTime = 0;
-
-    animationButton.textContent =
-      "Ⅱ Pause all animations";
-
-    animateAllClips();
+    animationButton.textContent = "▶ Play animation";
 
   } else {
+    modelViewer.play();
 
-    animationActions.forEach(action => {
-      action.paused = true;
-    });
+    animationPlaying = true;
 
-    animationButton.textContent =
-      "▶ Play all animations";
-
-    if (animationFrameId !== null) {
-      cancelAnimationFrame(animationFrameId);
-      animationFrameId = null;
-    }
-
+    animationButton.textContent = "Ⅱ Pause animation";
   }
-
 });
-
 
 // =========================================
 // AUTO ROTATION
