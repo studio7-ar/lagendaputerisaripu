@@ -18,9 +18,17 @@ const SCENE_MODELS = {
   1: `${MODEL_BASE}scene2.glb`,
   2: `${MODEL_BASE}scene3.glb`,
   3: `${MODEL_BASE}scene4.glb`,
-  4: `${MODEL_BASE}scene5.glb`
+  4: `${MODEL_BASE}scene5.glb`,
+  5: `${MODEL_BASE}scene6.glb`,
+  6: `${MODEL_BASE}scene7.glb`,
+  7: `${MODEL_BASE}scene8.glb`,
+  8: `${MODEL_BASE}scene9.glb`,
+  9: `${MODEL_BASE}scene10.glb`,
+  10: `${MODEL_BASE}scene11.glb`,
+  11: `${MODEL_BASE}scene12.glb`
 };
 
+const TARGET_COUNT = 12;
 const MODEL_SCALE = 0.08;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
