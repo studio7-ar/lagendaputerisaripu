@@ -455,29 +455,26 @@ fullscreenButton.addEventListener("click", async () => {
 
 
 
- // =========================================
- // NARRATION SYSTEM
- // =========================================
+
+// =========================================
+// NARRATION SYSTEM
+// =========================================
 
 const AUDIO_BASE =
   "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/audio/";
 
 const narrationAudio = new Audio();
-
 narrationAudio.preload = "auto";
 
-let selectedNarrationLanguage =
-  narrationLanguage.value;
+let selectedNarrationLanguage = narrationLanguage.value;
 
-// Volume settings
 const NARRATION_VOLUME = {
   bm: 0.8,
   bi: 0.8,
-  dusun: 2.0
+  dusun: 1.0
 };
 
 function playNarration() {
-
   const audioSceneNumber =
     String(sceneNumber).padStart(2, "0");
 
@@ -486,17 +483,64 @@ function playNarration() {
 
   narrationAudio.pause();
   narrationAudio.currentTime = 0;
-
   narrationAudio.src = audioURL;
 
   narrationAudio.volume =
     NARRATION_VOLUME[selectedNarrationLanguage] ?? 0.8;
 
+  console.log("Attempting narration:", audioURL);
+
   narrationAudio.load();
 
-  narrationAudio.play().catch(error => {
-    console.error("Narration playback error:", error);
-  });
+  narrationAudio.play()
+    .then(() => {
+      console.log("Narration is playing:", audioURL);
+    })
+    .catch(error => {
+      console.error("Narration playback failed:", error);
+      console.error("Attempted audio URL:", audioURL);
+    });
+}
+
+// Change narration language
+narrationLanguage.addEventListener("change", () => {
+  selectedNarrationLanguage = narrationLanguage.value;
+
+  if (!narrationAudio.paused) {
+    playNarration();
+  }
+});
+
+// Play narration
+playNarrationButton.addEventListener("click", () => {
+  playNarration();
+});
+
+// Pause narration
+pauseNarrationButton.addEventListener("click", () => {
+  narrationAudio.pause();
+});
+
+// Stop narration
+stopNarrationButton.addEventListener("click", () => {
+  narrationAudio.pause();
+  narrationAudio.currentTime = 0;
+});
+
+// Narration events
+narrationAudio.addEventListener("playing", () => {
+  console.log("Narration started successfully.");
+});
+
+narrationAudio.addEventListener("ended", () => {
+  console.log("Narration completed.");
+});
+
+narrationAudio.addEventListener("error", () => {
+  console.error("Unable to load narration:", narrationAudio.src);
+  console.error("Audio error code:", narrationAudio.error?.code);
+});
+
 
 }
 
