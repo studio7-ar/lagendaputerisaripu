@@ -552,7 +552,6 @@ function onPointerDown(event) {
   // Retry narration after a direct user tap.
   if (narrationNeedsTap && activeTarget !== null) {
     playNarration(activeTarget);
-    return;
   }
 
   try {
