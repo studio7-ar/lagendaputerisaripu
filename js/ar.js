@@ -219,25 +219,58 @@ function setModelOpacity(model, opacity) {
 // ======================================================
 
 function getModel(targetIndex) {
-  if (!SCENE_MODELS[targetIndex]) {
+
+  const modelURL = SCENE_MODELS[targetIndex];
+
+  if (!modelURL) {
     return Promise.reject(
-      new Error(`No model assigned to target ${targetIndex}.`)
+      new Error(
+        `No model assigned to Scene ${targetIndex + 1}`
+      )
     );
   }
 
   if (!modelCache.has(targetIndex)) {
-    const promise = loadGLTF(
-      SCENE_MODELS[targetIndex]
-    ).catch((error) => {
-      modelCache.delete(targetIndex);
-      throw error;
-    });
+
+    console.log(
+      `Loading Scene ${targetIndex + 1}:`,
+      modelURL
+    );
+
+    const promise = loadGLTF(modelURL)
+      .then((gltf) => {
+
+        if (!gltf || !gltf.scene) {
+          throw new Error(
+            `Scene ${targetIndex + 1} contains no valid 3D model.`
+          );
+        }
+
+        console.log(
+          `Scene ${targetIndex + 1} loaded successfully.`
+        );
+
+        return gltf;
+
+      })
+      .catch((error) => {
+
+        console.error(
+          `Failed to load Scene ${targetIndex + 1}:`,
+          error
+        );
+
+        modelCache.delete(targetIndex);
+
+        throw error;
+      });
 
     modelCache.set(targetIndex, promise);
   }
 
   return modelCache.get(targetIndex);
 }
+
 
 // ======================================================
 // 7. RESET CONTROLS
@@ -474,25 +507,51 @@ async function switchScene(targetIndex) {
 
 function handleTargetFound(targetIndex) {
 
-  if (!isRunning) return;
+  console.log(
+    "================================="
+  );
 
-  // Ignore duplicate detection of the same page.
-  if (
-    activeTarget === targetIndex ||
-    requestedTarget === targetIndex
-  ) {
-    detectedTargets.add(targetIndex);
+  console.log(
+    "TARGET DETECTED:",
+    targetIndex
+  );
+
+  console.log(
+    "STORY SCENE:",
+    targetIndex + 1
+  );
+
+  console.log(
+    "MODEL URL:",
+    SCENE_MODELS[targetIndex]
+  );
+
+  console.log(
+    "================================="
+  );
+
+  if (!isRunning) {
+    console.warn("AR is not running.");
+    return;
+  }
+
+  if (!SCENE_MODELS[targetIndex]) {
+    console.error(
+      "No model assigned to target:",
+      targetIndex
+    );
     return;
   }
 
   detectedTargets.add(targetIndex);
 
-  console.log(
-    `Story page detected: ${targetIndex + 1}`
-  );
+  if (
+    activeTarget === targetIndex ||
+    requestedTarget === targetIndex
+  ) {
+    return;
+  }
 
-  // Allow switching even if the previous page
-  // has not yet triggered its target-lost event.
   switchScene(targetIndex);
 }
 
