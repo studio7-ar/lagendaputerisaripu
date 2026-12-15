@@ -89,7 +89,7 @@ let ignoreNextPointerMove = false;
 function narrationURL(sceneNumber, language) {
   const formattedScene = String(sceneNumber).padStart(2, "0");
 
-  return `${AUDIO_BASE}scene${formattedScene} - ${language}.mp3`;
+  return `${AUDIO_BASE}scene${formattedScene}-${language}.mp3`;
 }
 
 
