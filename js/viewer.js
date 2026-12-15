@@ -56,13 +56,13 @@ const SCENE_MODELS = {
   3: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene3.glb",
   4: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene4.glb",
   5: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene5.glb",
-  6: "",
-  7: "",
-  8: "",
-  9: "",
-  10: "",
-  11: "",
-  12: ""
+  6: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene6.glb",
+  7: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene7.glb",
+  8: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene8.glb",
+  9: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene9.glb",
+  10: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene10.glb",
+  11: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene11.glb",
+  12: "https://pub-ea13e51270344d87b05bf26bb2ff6b83.r2.dev/models/scene12.glb"
 };
 
 
@@ -456,6 +456,7 @@ fullscreenButton.addEventListener("click", async () => {
 
 
 
+
 // =========================================
 // NARRATION SYSTEM
 // =========================================
@@ -475,6 +476,7 @@ const NARRATION_VOLUME = {
 };
 
 function playNarration() {
+
   const audioSceneNumber =
     String(sceneNumber).padStart(2, "0");
 
@@ -488,60 +490,17 @@ function playNarration() {
   narrationAudio.volume =
     NARRATION_VOLUME[selectedNarrationLanguage] ?? 0.8;
 
-  console.log("Attempting narration:", audioURL);
-
   narrationAudio.load();
+
+  console.log("Attempting narration:", audioURL);
 
   narrationAudio.play()
     .then(() => {
-      console.log("Narration is playing:", audioURL);
+      console.log("Narration playing:", audioURL);
     })
     .catch(error => {
       console.error("Narration playback failed:", error);
-      console.error("Attempted audio URL:", audioURL);
     });
-}
-
-// Change narration language
-narrationLanguage.addEventListener("change", () => {
-  selectedNarrationLanguage = narrationLanguage.value;
-
-  if (!narrationAudio.paused) {
-    playNarration();
-  }
-});
-
-// Play narration
-playNarrationButton.addEventListener("click", () => {
-  playNarration();
-});
-
-// Pause narration
-pauseNarrationButton.addEventListener("click", () => {
-  narrationAudio.pause();
-});
-
-// Stop narration
-stopNarrationButton.addEventListener("click", () => {
-  narrationAudio.pause();
-  narrationAudio.currentTime = 0;
-});
-
-// Narration events
-narrationAudio.addEventListener("playing", () => {
-  console.log("Narration started successfully.");
-});
-
-narrationAudio.addEventListener("ended", () => {
-  console.log("Narration completed.");
-});
-
-narrationAudio.addEventListener("error", () => {
-  console.error("Unable to load narration:", narrationAudio.src);
-  console.error("Audio error code:", narrationAudio.error?.code);
-});
-
-
 }
 
 // Change narration language
@@ -574,17 +533,25 @@ stopNarrationButton.addEventListener("click", () => {
 
 });
 
-// Narration completed
+// Narration events
+narrationAudio.addEventListener("playing", () => {
+  console.log("Narration started successfully.");
+});
+
 narrationAudio.addEventListener("ended", () => {
   console.log("Narration completed.");
 });
 
-// Narration error
 narrationAudio.addEventListener("error", () => {
 
   console.error(
     "Unable to load narration:",
     narrationAudio.src
+  );
+
+  console.error(
+    "Audio error code:",
+    narrationAudio.error?.code
   );
 
 });
