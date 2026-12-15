@@ -74,6 +74,7 @@ const sceneStates = new Map();
 
 const narrationAudio = new Audio();
 narrationAudio.preload = "auto";
+let narrationNeedsTap = false;
 
 // Touch and mouse controls
 const activePointers = new Map();
@@ -93,6 +94,7 @@ function narrationURL(sceneNumber, language) {
 
 
 function playNarration(targetIndex) {
+
   narrationAudio.pause();
   narrationAudio.currentTime = 0;
 
@@ -101,23 +103,31 @@ function playNarration(targetIndex) {
     selectedLanguage
   );
 
-   // Adjust narration volume
   narrationAudio.volume =
     selectedLanguage === "dusun" ? 1.0 : 0.8;
 
   narrationAudio.load();
 
-  narrationAudio.play().catch((error) => {
-    console.warn("Narration playback failed:", error);
+  narrationAudio.play()
+    .then(() => {
+      narrationNeedsTap = false;
+      console.log("Narration playing:", narrationAudio.src);
+    })
+    .catch((error) => {
+      narrationNeedsTap = true;
 
-    statusText.textContent =
-      "Scene detected. Tap the screen if narration does not start.";
-  });
+      console.warn("Narration requires user interaction:", error);
+
+      statusText.textContent =
+        "Scene detected. Tap the screen once to play narration.";
+    });
 }
+
 
 function stopNarration() {
   narrationAudio.pause();
   narrationAudio.currentTime = 0;
+  narrationNeedsTap = false;
 }
 
 languageButtons.forEach((button) => {
@@ -453,25 +463,12 @@ async function switchScene(targetIndex) {
 // 11. TARGET DETECTION
 // ======================================================
 
+
 function handleTargetFound(targetIndex) {
+
   if (!isRunning) return;
 
-  // Only one story page at a time.
-
-  if (
-    activeTarget !== null &&
-    activeTarget !== targetIndex
-  ) {
-    return;
-  }
-
-  if (
-    requestedTarget !== null &&
-    requestedTarget !== targetIndex
-  ) {
-    return;
-  }
-
+  // Ignore duplicate detection of the same page.
   if (
     activeTarget === targetIndex ||
     requestedTarget === targetIndex
@@ -486,8 +483,11 @@ function handleTargetFound(targetIndex) {
     `Story page detected: ${targetIndex + 1}`
   );
 
+  // Allow switching even if the previous page
+  // has not yet triggered its target-lost event.
   switchScene(targetIndex);
 }
+
 
 function handleTargetLost(targetIndex) {
   detectedTargets.delete(targetIndex);
@@ -549,6 +549,11 @@ function onPointerDown(event) {
   if (!isRunning || activeTarget === null) return;
 
   event.preventDefault();
+  // Retry narration after a direct user tap.
+  if (narrationNeedsTap && activeTarget !== null) {
+    playNarration(activeTarget);
+    return;
+  }
 
   try {
     container.setPointerCapture(event.pointerId);
