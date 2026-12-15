@@ -21,7 +21,7 @@ const SCENE_MODELS = {
   4: `${MODEL_BASE}scene5.glb`
 };
 
-const MODEL_SCALE = 0.05;
+const MODEL_SCALE = 0.08;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
 const ZOOM_SENSITIVITY = 0.003;
