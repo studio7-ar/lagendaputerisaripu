@@ -776,16 +776,17 @@ async function startAR() {
     
     clock = new THREE.Clock();
 
-    statusText.textContent =
-      "Opening camera...";
+   statusText.textContent = "Opening camera...";
 
-    await mindarThree.start();
-
+    // Set this before starting the camera so target callbacks
+    // are not ignored during startup.
     isRunning = true;
-
+    
+    await mindarThree.start();
+    
     startButton.style.display = "none";
     stopButton.style.display = "inline-block";
-
+    
     statusText.textContent =
       "Camera ready. Point at a story page.";
 
