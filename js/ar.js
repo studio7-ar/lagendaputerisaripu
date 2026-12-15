@@ -506,42 +506,27 @@ async function switchScene(targetIndex) {
 
 
 function handleTargetFound(targetIndex) {
+  const sceneNumber = targetIndex + 1;
+  const modelURL = SCENE_MODELS[targetIndex];
 
-  console.log(
-    "================================="
-  );
-
-  console.log(
-    "TARGET DETECTED:",
-    targetIndex
-  );
-
-  console.log(
-    "STORY SCENE:",
-    targetIndex + 1
-  );
-
-  console.log(
-    "MODEL URL:",
-    SCENE_MODELS[targetIndex]
-  );
-
-  console.log(
-    "================================="
-  );
+  console.log("--------------------------------");
+  console.log("TARGET DETECTED");
+  console.log("Target Index:", targetIndex);
+  console.log("Expected Story Scene:", sceneNumber);
+  console.log("Assigned Model:", modelURL);
+  console.log("--------------------------------");
 
   if (!isRunning) {
     console.warn("AR is not running.");
     return;
   }
 
-  if (!SCENE_MODELS[targetIndex]) {
-    console.error(
-      "No model assigned to target:",
-      targetIndex
-    );
+  if (!modelURL) {
+    console.error("No model assigned to this target.");
     return;
   }
+
+  if (detectedTargets.has(targetIndex)) return;
 
   detectedTargets.add(targetIndex);
 
@@ -554,7 +539,6 @@ function handleTargetFound(targetIndex) {
 
   switchScene(targetIndex);
 }
-
 
 function handleTargetLost(targetIndex) {
   detectedTargets.delete(targetIndex);
