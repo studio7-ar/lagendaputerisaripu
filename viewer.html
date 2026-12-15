@@ -102,7 +102,16 @@
     <div class="viewer-layout">
       <section class="model-card" aria-label="3D model viewer">
         <div class="model-stage">
-          <model-viewer id="sceneModel" camera-controls touch-action="pan-y" auto-rotate rotation-per-second="18deg" interaction-prompt="auto" shadow-intensity="1" exposure="1" loading="eager" alt="Interactive 3D scene model"></model-viewer>
+          <model-viewer></model-viewer>
+            id="sceneModel"
+            camera-controls
+            auto-rotate
+            autoplay
+            animation-crossfade-duration="300"
+            shadow-intensity="1"
+            exposure="1"
+          </model-viewer>
+            
           <div class="model-message" id="modelMessage">
             <div class="model-message-inner">
               <h2 id="messageTitle">Scene model not connected yet</h2>
