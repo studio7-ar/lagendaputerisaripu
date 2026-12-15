@@ -482,7 +482,7 @@ function playNarration() {
     String(sceneNumber).padStart(2, "0");
 
   const audioURL =
-    `${AUDIO_BASE}scene${audioSceneNumber} - ${selectedNarrationLanguage}.mp3`;
+    `${AUDIO_BASE}scene${audioSceneNumber}-${selectedNarrationLanguage}.mp3`;
 
   narrationAudio.pause();
   narrationAudio.currentTime = 0;
