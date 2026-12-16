@@ -1,5 +1,17 @@
+import { GLTFLoader } from "./three.js-r132/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "./three.js-r132/examples/jsm/loaders/DRACOLoader.js";
 
-import { loadGLTF } from "../libs/loader.js";
+const draco = new DRACOLoader();
+// Google's hosted decoder, so you don't need to copy the wasm files yourself.
+draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.4.1/");
+draco.preload(); // start fetching the decoder before the first model is requested
+
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+
+export function loadGLTF(path) {
+  return loader.loadAsync(path);
+}
 
 // ======================================================
 // 1. CONFIGURATION
